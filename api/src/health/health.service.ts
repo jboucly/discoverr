@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Check } from "../contracts";
 import { discoveryDir, env, musicDir, sharedPickarrLibrary, toPlexPath } from "../env";
 import { ItunesService } from "../integrations/itunes.service";
-import { LastfmService } from "../integrations/lastfm.service";
+import { ListenbrainzService } from "../integrations/listenbrainz.service";
 import { PickarrService } from "../integrations/pickarr.service";
 import { PlexService } from "../integrations/plex.service";
 import { ProfilesService } from "../profiles/profiles.service";
@@ -17,7 +17,7 @@ export class HealthService {
   constructor(
     private readonly plex: PlexService,
     private readonly pickarr: PickarrService,
-    private readonly lastfm: LastfmService,
+    private readonly listenbrainz: ListenbrainzService,
     private readonly profiles: ProfilesService,
     private readonly itunes: ItunesService,
   ) {}
@@ -60,6 +60,7 @@ export class HealthService {
             }),
           ]
         : []),
+      this.check("Jeton ListenBrainz", async () => `valide (compte ${await this.listenbrainz.checkToken()})`),
       this.check("Extraits (iTunes)", async () => {
         await this.itunes.check();
         return "joignable (facultatif : sans extrait, un titre reste proposé)";
@@ -71,10 +72,10 @@ export class HealthService {
         return `${gb(free)} libres sur ${gb(s.blocks * s.bsize)}`;
       }),
       ...profiles.flatMap((p) => [
-        this.check(`Last.fm (${p.name})`, async () => {
-          const info = await this.lastfm.checkUser(p.lastfmUser);
-          if (info.playcount === 0) throw new Error(`${p.lastfmUser} n'a aucune écoute : le scrobbling est-il actif ?`);
-          return `${p.lastfmUser} : ${info.playcount.toLocaleString("fr-FR")} écoutes`;
+        this.check(`ListenBrainz (${p.name})`, async () => {
+          const info = await this.listenbrainz.checkUser(p.listenbrainzUser);
+          if (info.playcount === 0) throw new Error(`${p.listenbrainzUser} n'a aucune écoute : l'envoi des écoutes est-il actif ?`);
+          return `${p.listenbrainzUser} : ${info.playcount.toLocaleString("fr-FR")} écoutes`;
         }),
         this.check(`Plex (${p.name})`, async () => {
           if (p.plexToken) await this.plex.identity(p.plexToken);

@@ -35,7 +35,10 @@ export interface Settings {
 export interface Profile {
   id: number;
   name: string;
-  lastfmUser: string;
+  /**
+   * @description ListenBrainz account whose listens feed the suggestions.
+   */
+  listenbrainzUser: string;
   /** The user's Plex token (ratings and playlist under their account); null = admin token. */
   plexToken: string | null;
   playlistTitle: string;
@@ -49,7 +52,7 @@ export interface Profile {
    */
   genreDiversity: number;
   /**
-   * @description Genres (Last.fm tags, canonical form) never suggested.
+   * @description Genres (MusicBrainz tags, canonical form) never suggested.
    */
   excludedGenres: string[];
   enabled: boolean;
@@ -90,7 +93,7 @@ export interface Track {
   key: string;
   kind: "similar" | "new-artist";
   /**
-   * @description Main genre of the artist (Last.fm tag), null when unknown or for tracks suggested before genres existed.
+   * @description Main genre of the artist (MusicBrainz tag), null when unknown or for tracks suggested before genres existed.
    */
   genre: string | null;
   score: number;

@@ -89,4 +89,23 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE profiles ADD COLUMN excluded_genres TEXT NOT NULL DEFAULT '[]';
   ALTER TABLE tracks ADD COLUMN genre TEXT;
   `,
+  // ListenBrainz replaces Last.fm (its API became Pro-only): profiles name a ListenBrainz account, the tags now come
+  // from MusicBrainz (the Last.fm ones are dropped), and the listens are mirrored locally because ListenBrainz cannot
+  // say per track whether a user has played it.
+  `
+  ALTER TABLE profiles RENAME COLUMN lastfm_user TO listenbrainz_user;
+  DELETE FROM artist_tags;
+  CREATE TABLE listens (
+    username TEXT NOT NULL,
+    listened_at INTEGER NOT NULL,
+    artist TEXT NOT NULL,
+    title TEXT NOT NULL,
+    artist_key TEXT NOT NULL,
+    track_key TEXT NOT NULL,
+    main_artist TEXT NOT NULL,
+    artist_mbid TEXT,
+    recording_mbid TEXT
+  );
+  CREATE INDEX listens_by_user ON listens (username, listened_at);
+  `,
 ];

@@ -23,7 +23,7 @@ services:
       - Pickarr__Plex__Token=${PLEX_TOKEN}
       # The discoveries folder as Plex sees it
       - Pickarr__Plex__LibraryPathInPlex=${PLEX_MUSIC_ROOT:-/media/Musiques}/Decouvertes
-      - Pickarr__LastFm__ApiKey=${LASTFM_API_KEY}
+      - Pickarr__LastFm__ApiKey=${LASTFM_API_KEY:-}
     volumes:
       - ${APPDATA:-./appdata}/pickarr-discovery:/data
       - ${MUSIC_DIR}/Decouvertes:/music
@@ -44,7 +44,7 @@ services:
       - TZ=Europe/Paris
       - DISCOVERR_PASSWORD=${DISCOVERR_PASSWORD}
       - DISCOVERR_API_KEY=${DISCOVERR_API_KEY:-}
-      - LASTFM_API_KEY=${LASTFM_API_KEY}
+      - LISTENBRAINZ_TOKEN=${LISTENBRAINZ_TOKEN}
       - PICKARR_URL=http://pickarr-discovery:8080
       - PICKARR_API_KEY=${DISCOVERY_PICKARR_API_KEY}
       - PICKARR_LIBRARY_SUBDIR=Decouvertes
@@ -54,7 +54,7 @@ services:
       - PLEX_MUSIC_ROOT=${PLEX_MUSIC_ROOT:-/media/Musiques}
       - DISCOVERY_SUBDIR=Decouvertes
       # First boot only
-      - LASTFM_USER=${LASTFM_USER}
+      - LISTENBRAINZ_USER=${LISTENBRAINZ_USER}
       - DRY_RUN=${DISCOVERR_DRY_RUN:-true}
     volumes:
       - ${APPDATA:-./appdata}/discoverr:/data

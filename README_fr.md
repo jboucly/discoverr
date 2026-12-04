@@ -4,10 +4,10 @@
 
 **Les « Découvertes de la semaine » de Spotify, mais dans ta bibliothèque Plex.**
 
-Chaque semaine, discoverr choisit des titres que tu n'as jamais écoutés à partir de ton historique **Last.fm**, les télécharge avec [pickarr](https://gitlab.com/dhmetha/pickarr) (FLAC via Soulseek quand il existe, sinon YouTube), et remplace une playlist dans **Plex**. La semaine suivante, ce que tu as aimé (❤️ dans Plexamp) rejoint ta bibliothèque, le reste est supprimé : aucun fichier inutile ne s'accumule.
+Chaque semaine, discoverr choisit des titres que tu n'as jamais écoutés à partir de ton historique **ListenBrainz**, les télécharge avec [pickarr](https://gitlab.com/dhmetha/pickarr) (FLAC via Soulseek quand il existe, sinon YouTube), et remplace une playlist dans **Plex**. La semaine suivante, ce que tu as aimé (❤️ dans Plexamp) rejoint ta bibliothèque, le reste est supprimé : aucun fichier inutile ne s'accumule.
 
 - Interface web : semaine en cours, validation avec extraits audio, historique, statistiques, état des services, réglages.
-- Plusieurs profils : chaque utilisateur Plex a son compte Last.fm, ses ❤️ et sa playlist.
+- Plusieurs profils : chaque utilisateur Plex a son compte ListenBrainz, ses ❤️ et sa playlist.
 - Prudent par conception : rien n'est jamais supprimé hors du dossier des découvertes, et au moindre doute le fichier est gardé.
 - Notifications Discord, mot de passe, clé d'API pour les scripts.
 
@@ -34,15 +34,15 @@ Chaque semaine, discoverr choisit des titres que tu n'as jamais écoutés à par
 ## Comment ça marche
 
 ```
-          Last.fm                 YouTube Music + iTunes            pickarr-discovery              Plex
+        ListenBrainz              YouTube Music + iTunes            pickarr-discovery              Plex
    (tes écoutes, titres    ──►   (lien et pochette,         ──►   (Soulseek, sinon YouTube,  ──►  playlist
     et artistes similaires)        extrait de 30 s)                 tags Deezer, rangement)         « Découvertes »
 ```
 
 Chaque semaine (lundi 3 h par défaut), pour chaque profil actif :
 
-1. **Sélection.** discoverr part de tes titres favoris, tes titres aimés et tes écoutes récentes sur Last.fm, puis cherche :
-   - des **titres similaires** (`track.getSimilar`) ;
+1. **Sélection.** discoverr garde une copie locale de tes écoutes ListenBrainz (seules les nouvelles sont récupérées à chaque lancement). Il part de tes titres favoris (1, 3 et 12 mois), tes titres aimés et tes écoutes récentes, puis cherche :
+   - des **titres similaires** (jeux de similarité de ListenBrainz Labs) ;
    - des **artistes que tu n'as jamais écoutés**, proches de tes favoris (30 % par défaut).
 
    Il écarte ce que tu as déjà écouté, ce qui est déjà dans Plex, ce qui t'a déjà été proposé et les artistes bloqués. Il garde au plus 2 titres par artiste.
@@ -66,8 +66,8 @@ Quand pickarr saura écrire dans un sous-dossier par lien, la variable `PICKARR_
 | Quoi | Pourquoi |
 |---|---|
 | **Plex** avec une bibliothèque Musique | Playlist, ❤️, lecture via Plexamp |
-| **Un compte Last.fm qui reçoit tes écoutes** (scrobbling) | Sans historique, pas de recommandations. Active le scrobbling depuis Plex/Plexamp ou un outil comme [multi-scrobbler](https://github.com/FoxxMD/multi-scrobbler). |
-| **Une clé d'API Last.fm** | Gratuite : <https://www.last.fm/api/account/create> |
+| **Un compte [ListenBrainz](https://listenbrainz.org) qui reçoit tes écoutes** | Sans historique, pas de recommandations. Plexamp n'envoie pas tout seul ses écoutes à ListenBrainz : passe par [multi-scrobbler](https://github.com/FoxxMD/multi-scrobbler) (source Plex, client ListenBrainz). Un historique Last.fm peut être importé depuis les réglages de ListenBrainz. |
+| **Un jeton utilisateur ListenBrainz** | Gratuit, dans tes [réglages ListenBrainz](https://listenbrainz.org/settings/). Certains endpoints (titres populaires d'un artiste) refusent les appels anonymes. |
 | **pickarr** | Téléchargement et taggage. L'exemple de compose en démarre une instance. |
 | **slskd** (facultatif) | Pour récupérer du FLAC via Soulseek. Sans lui, pickarr se rabat sur YouTube / SoundCloud. |
 | **Docker** | amd64 ou arm64 |
@@ -109,8 +109,8 @@ Remplis au minimum :
 - `MUSIC_DIR`
 - `PLEX_MUSIC_ROOT` : le même dossier, vu depuis Plex
 - `DISCOVERR_PASSWORD`
-- `LASTFM_USER`
-- `LASTFM_API_KEY`
+- `LISTENBRAINZ_USER`
+- `LISTENBRAINZ_TOKEN`
 - `PLEX_TOKEN`
 - `PICKARR_PASSWORD`
 - `DISCOVERY_PICKARR_API_KEY` : générer avec `openssl rand -hex 24`
@@ -138,7 +138,7 @@ L'interface est sur **http://&lt;ton-serveur&gt;:8091**.
 ## Premiers pas
 
 1. **Connecte-toi** avec `DISCOVERR_PASSWORD`.
-2. Ouvre **État** : tout doit être au vert (Plex, pickarr, Last.fm, dossiers, bibliothèques Plex, espace disque). Chaque erreur dit quoi corriger.
+2. Ouvre **État** : tout doit être au vert (Plex, pickarr, ListenBrainz, dossiers, bibliothèques Plex, espace disque). Chaque erreur dit quoi corriger.
 3. Le premier démarrage se fait en **mode simulation**. Dans **Semaine**, clique sur **Lancer maintenant** : tu vois ce qui aurait été proposé, mais rien n'est téléchargé ni supprimé.
 4. Si la sélection te plaît, va dans **Réglages**, décoche **Mode simulation** et relance.
 5. Écoute ta playlist dans Plexamp et mets un ❤️ à ce que tu veux garder. Le reste disparaîtra au prochain lancement.
@@ -160,7 +160,7 @@ L'interface est sur **http://&lt;ton-serveur&gt;:8091**.
 ## Profils et comptes Plex
 
 Un **profil** associe :
-- un compte Last.fm ;
+- un compte ListenBrainz ;
 - une playlist Plex ;
 - un nombre de titres ;
 - un dossier pour les titres aimés ;
@@ -198,7 +198,7 @@ Seuls les secrets, les URLs et les chemins sont dans l'environnement. Tout le re
 |---|---|---|
 | `DISCOVERR_PASSWORD` | *(vide)* | Mot de passe de l'interface. Vide : interface ouverte (un avertissement est journalisé). Le changer ferme toutes les sessions. |
 | `DISCOVERR_API_KEY` | *(vide)* | Clé pour les scripts, envoyée dans l'en-tête `X-Api-Key`. Vide : désactivée. |
-| `LASTFM_API_KEY` | — | Clé d'API Last.fm. **Obligatoire.** |
+| `LISTENBRAINZ_TOKEN` | — | Jeton utilisateur ListenBrainz (n'importe quel compte : il sert seulement à authentifier les appels). **Obligatoire.** |
 | `PLEX_URL` | `http://host.docker.internal:32400` | Adresse de Plex. |
 | `PLEX_TOKEN` | — | Jeton administrateur (scans, corbeille, profils sans jeton). **Obligatoire.** |
 | `PICKARR_URL` | `http://pickarr-discovery:8080` | Instance pickarr des découvertes. |
@@ -210,7 +210,7 @@ Seuls les secrets, les URLs et les chemins sont dans l'environnement. Tout le re
 | `PLEX_MUSIC_ROOT` | `/media/Musiques` | Le même dossier, vu par Plex. |
 | `DISCOVERY_SUBDIR` | `Decouvertes` | Dossier des découvertes, sous `MUSIC_ROOT`. |
 | `TZ` | `Europe/Paris` | Fuseau de la planification. |
-| `LASTFM_USER` | — | *Premier démarrage :* crée le profil « Moi » avec ce compte. |
+| `LISTENBRAINZ_USER` | — | *Premier démarrage :* crée le profil « Moi » avec ce compte ListenBrainz. |
 | `DRY_RUN` | — | *Premier démarrage :* active le mode simulation. |
 | `DATA_DIR` | `/data` | Base SQLite et clé de session. Une copie de la base est faite dans `backups/` avant chaque lancement (les 10 dernières sont gardées). |
 
@@ -281,7 +281,7 @@ discoverr/
 ├── api/        NestJS 11 + Fastify, SQLite (node:sqlite intégré à Node 22)
 │   └── src/
 │       ├── discovery/     cycle, ménage, planification, semaines et lancements
-│       ├── integrations/  Last.fm, YouTube Music, iTunes, pickarr, Plex, Discord
+│       ├── integrations/  ListenBrainz, YouTube Music, iTunes, pickarr, Plex, Discord
 │       ├── profiles/  settings/  stats/  health/  auth/
 │       └── db/            connexion et migrations
 ├── web/        Vue 3 + Vite + vue-router
@@ -318,7 +318,8 @@ docker build -t discoverr .
 
 ## Limites connues
 
-- **Recommandations :** elles ne valent que ce que vaut ton historique Last.fm. Quelques semaines de scrobbling sont nécessaires.
+- **Recommandations :** elles ne valent que ce que vaut ton historique ListenBrainz, et seules les écoutes reconnues par MusicBrainz donnent des titres similaires. Quelques semaines d'écoutes sont nécessaires. ListenBrainz a moins d'utilisateurs que Last.fm, donc les genres de niche peuvent recevoir moins de suggestions.
+- **Passer de Last.fm à ListenBrainz** (l'API Last.fm est réservée aux abonnés Pro depuis fin 2026) : importe ton historique depuis les réglages de ListenBrainz, ajoute `LISTENBRAINZ_TOKEN`, et vérifie le nom du compte de chaque profil dans les Réglages (l'ancien nom Last.fm est conservé). Le premier lancement récupère tout l'historique et redemande les genres ; `LASTFM_API_KEY` et `LASTFM_USER` ne sont plus lus.
 - **Liens YouTube Music :** la recherche passe par une bibliothèque non officielle (`ytmusic-api`). Un titre introuvable est simplement ignoré.
 - **Extraits :** les extraits de 30 s viennent de l'API de recherche iTunes (une vingtaine d'appels par minute, donc la sélection prend quelques minutes ; mise en pause une heure si Apple refuse). Les pochettes viennent de YouTube Music. Un titre sans extrait reste proposé. Deezer n'est pas utilisé : son CDN peut bloquer entièrement une IP résidentielle.
 - **pickarr :** une instance dédiée est nécessaire tant que pickarr ne sait pas écrire dans un sous-dossier par lien.
@@ -331,6 +332,6 @@ docker build -t discoverr .
 discoverr est sous licence [GNU GPL v3](LICENSE).
 
 - [pickarr](https://gitlab.com/dhmetha/pickarr) par dhmetha : téléchargement, taggage et import dans Plex.
-- [Last.fm API](https://www.last.fm/api), [API de recherche iTunes](https://performance-partners.apple.com/search-api), [ytmusic-api](https://github.com/zS1L3NT/ts-npm-ytmusic-api) (licence GPL-3.0).
+- [API ListenBrainz](https://listenbrainz.readthedocs.io) et données [MusicBrainz](https://musicbrainz.org) (CC0), [API de recherche iTunes](https://performance-partners.apple.com/search-api), [ytmusic-api](https://github.com/zS1L3NT/ts-npm-ytmusic-api) (licence GPL-3.0).
 
 discoverr ne fait que trouver des titres et les confier à pickarr : c'est à toi de t'assurer que ce que tu télécharges respecte le droit applicable dans ton pays.

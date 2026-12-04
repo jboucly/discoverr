@@ -24,7 +24,8 @@ export const env = {
   /** Folder of the built front end, served by the API. */
   webDir: read("WEB_DIR", path.join(__dirname, "..", "..", "web", "dist")),
 
-  lastfmApiKey: read("LASTFM_API_KEY"),
+  /** ListenBrainz user token (profile settings page): some endpoints refuse anonymous calls. */
+  listenbrainzToken: read("LISTENBRAINZ_TOKEN"),
 
   pickarr: {
     url: read("PICKARR_URL", "http://pickarr-discovery:8080").replace(/\/+$/, ""),

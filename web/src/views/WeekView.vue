@@ -105,7 +105,7 @@ const failed = (w: Week) => w.tracks.filter((t) => t.status === "failed").length
         <div>
           <h1>{{ profile.playlistTitle }}</h1>
           <div class="muted small">
-            {{ profile.name }} · Last.fm {{ profile.lastfmUser }} · {{ profile.tracks }} titres
+            {{ profile.name }} · ListenBrainz {{ profile.listenbrainzUser }} · {{ profile.tracks }} titres
             <template v-if="profile.reviewMode"> · avec validation</template>
             <template v-if="!profile.enabled"> · <b>désactivé</b></template>
           </div>

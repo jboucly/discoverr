@@ -10,7 +10,7 @@ export type { Profile, ProfileInput };
 interface Row {
   id: number;
   name: string;
-  lastfm_user: string;
+  listenbrainz_user: string;
   plex_token: string | null;
   playlist_title: string;
   tracks: number;
@@ -36,7 +36,7 @@ const cleanGenres = (genres: string[] | undefined) => [...new Set((genres ?? [])
 const toProfile = (r: Row): Profile => ({
   id: r.id,
   name: r.name,
-  lastfmUser: r.lastfm_user,
+  listenbrainzUser: r.listenbrainz_user,
   plexToken: r.plex_token,
   playlistTitle: r.playlist_title,
   tracks: r.tracks,
@@ -54,13 +54,13 @@ export class ProfilesService implements OnModuleInit {
 
   constructor(private readonly db: DatabaseService) {}
 
-  /** First boot: a profile created from LASTFM_USER, so everything works without going through the UI. */
+  /** First boot: a profile created from LISTENBRAINZ_USER, so everything works without going through the UI. */
   onModuleInit() {
-    const user = process.env.LASTFM_USER?.trim();
+    const user = process.env.LISTENBRAINZ_USER?.trim();
     if (!user || this.list().length > 0) return;
     this.create({
       name: "Moi",
-      lastfmUser: user,
+      listenbrainzUser: user,
       plexToken: null,
       playlistTitle: process.env.PLAYLIST_TITLE?.trim() || "Découvertes de la semaine",
       tracks: Number(process.env.DISCOVERR_TRACKS) || 30,
@@ -85,7 +85,7 @@ export class ProfilesService implements OnModuleInit {
 
   private validate(input: ProfileInput, id?: number) {
     if (!input.name?.trim()) throw new BadRequestException("Nom manquant");
-    if (!input.lastfmUser?.trim()) throw new BadRequestException("Compte Last.fm manquant");
+    if (!input.listenbrainzUser?.trim()) throw new BadRequestException("Compte ListenBrainz manquant");
     if (!input.playlistTitle?.trim()) throw new BadRequestException("Titre de playlist manquant");
     if (!Number.isInteger(input.tracks) || input.tracks < 1 || input.tracks > 100) throw new BadRequestException("Entre 1 et 100 titres");
     if (typeof input.genreDiversity !== "number" || !(input.genreDiversity >= 0 && input.genreDiversity <= 1)) {
@@ -113,12 +113,12 @@ export class ProfilesService implements OnModuleInit {
   create(input: ProfileInput): Profile {
     this.validate(input);
     const { lastInsertRowid } = this.db.run(
-      `INSERT INTO profiles (name, lastfm_user, plex_token, playlist_title, tracks, liked_subdir, review_mode, genre_diversity,
+      `INSERT INTO profiles (name, listenbrainz_user, plex_token, playlist_title, tracks, liked_subdir, review_mode, genre_diversity,
        excluded_genres, enabled, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         input.name.trim(),
-        input.lastfmUser.trim(),
+        input.listenbrainzUser.trim(),
         input.plexToken?.trim() || null,
         input.playlistTitle.trim(),
         input.tracks,
@@ -139,11 +139,11 @@ export class ProfilesService implements OnModuleInit {
     const next: ProfileInput = { ...current, ...patch, plexToken: patch.plexToken === undefined ? current.plexToken : patch.plexToken };
     this.validate(next, id);
     this.db.run(
-      `UPDATE profiles SET name = ?, lastfm_user = ?, plex_token = ?, playlist_title = ?, tracks = ?, liked_subdir = ?,
+      `UPDATE profiles SET name = ?, listenbrainz_user = ?, plex_token = ?, playlist_title = ?, tracks = ?, liked_subdir = ?,
        review_mode = ?, genre_diversity = ?, excluded_genres = ?, enabled = ? WHERE id = ?`,
       [
         next.name.trim(),
-        next.lastfmUser.trim(),
+        next.listenbrainzUser.trim(),
         next.plexToken?.trim() || null,
         next.playlistTitle.trim(),
         next.tracks,

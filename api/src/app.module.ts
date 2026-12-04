@@ -13,7 +13,7 @@ import { WeeksRepository } from "./discovery/weeks.repository";
 import { HealthService } from "./health/health.service";
 import { DiscordService } from "./integrations/discord.service";
 import { ItunesService } from "./integrations/itunes.service";
-import { LastfmService } from "./integrations/lastfm.service";
+import { ListenbrainzService } from "./integrations/listenbrainz.service";
 import { PickarrService } from "./integrations/pickarr.service";
 import { PlexService } from "./integrations/plex.service";
 import { YtmusicService } from "./integrations/ytmusic.service";
@@ -32,7 +32,7 @@ import { StatsService } from "./stats/stats.service";
     ProfilesService,
     AuthService,
     { provide: APP_GUARD, useClass: AuthGuard },
-    LastfmService,
+    ListenbrainzService,
     YtmusicService,
     ItunesService,
     PickarrService,

@@ -11,7 +11,7 @@ import { DiscoveryService } from "../../src/discovery/discovery.service";
 import { RunsRepository } from "../../src/discovery/runs.repository";
 import { WeeksRepository } from "../../src/discovery/weeks.repository";
 import { discoveryDir, env } from "../../src/env";
-import type { Candidate, PickOptions } from "../../src/integrations/lastfm.service";
+import type { Candidate, PickOptions } from "../../src/integrations/listenbrainz.service";
 import { PickarrService } from "../../src/integrations/pickarr.service";
 import { PlexService } from "../../src/integrations/plex.service";
 import { ProfilesService, type ProfileInput } from "../../src/profiles/profiles.service";
@@ -68,8 +68,8 @@ export async function createWorld(options: WorldOptions = {}) {
   const pickarrService = new PickarrService();
   const cleanup = new CleanupService(weeks, plexService, pickarrService, settings, profiles);
 
-  /** Stubbed Last.fm: suggests `pool` in order, applying the real exclusion filter (already suggested, already in Plex…). */
-  const lastfm = {
+  /** Stubbed ListenBrainz: suggests `pool` in order, applying the real exclusion filter (already suggested, already in Plex…). */
+  const listenbrainz = {
     pool: [] as Candidate[],
     lastOptions: null as PickOptions | null,
     async pickCandidates(opts: PickOptions) {
@@ -103,7 +103,7 @@ export async function createWorld(options: WorldOptions = {}) {
       settings,
       weeks,
       runs,
-      lastfm as never,
+      listenbrainz as never,
       itunes as never,
       pickarrService,
       plexService,
@@ -133,7 +133,7 @@ export async function createWorld(options: WorldOptions = {}) {
     plexService,
     pickarrService,
     cleanup,
-    lastfm,
+    listenbrainz,
     discord,
     discovery,
     newDiscovery,
@@ -142,7 +142,7 @@ export async function createWorld(options: WorldOptions = {}) {
     addProfile(input: Partial<ProfileInput> = {}) {
       return profiles.create({
         name: "Moi",
-        lastfmUser: "moi",
+        listenbrainzUser: "moi",
         plexToken: null,
         playlistTitle: "Découvertes de la semaine",
         tracks: 3,
@@ -155,9 +155,9 @@ export async function createWorld(options: WorldOptions = {}) {
       });
     },
 
-    /** Full run with `pool` as the Last.fm candidates. */
+    /** Full run with `pool` as the ListenBrainz candidates. */
     async run(profileId: number, pool: Candidate[]) {
-      lastfm.pool = pool;
+      listenbrainz.pool = pool;
       discovery.start(profileId, "manual");
       return settle(profileId);
     },

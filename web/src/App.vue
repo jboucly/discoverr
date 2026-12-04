@@ -65,7 +65,7 @@ const nav = [
     <main class="container page">
       <div v-if="store.profiles.length === 0 && route.name !== 'settings' && route.name !== 'health'" class="card">
         <h2>Bienvenue</h2>
-        <p>Aucun profil pour l'instant. Crée-en un dans les réglages : un compte Last.fm et une playlist Plex.</p>
+        <p>Aucun profil pour l'instant. Crée-en un dans les réglages : un compte ListenBrainz et une playlist Plex.</p>
         <RouterLink to="/reglages" class="button primary">Créer un profil</RouterLink>
       </div>
       <RouterView v-else />

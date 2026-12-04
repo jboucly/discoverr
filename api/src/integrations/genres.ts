@@ -1,17 +1,17 @@
 import { normalize } from "../common/text";
 
 /**
- * @description Bucket of the artists whose Last.fm tags hold no usable genre.
+ * @description Bucket of the artists whose tags hold no usable genre.
  */
 export const UNKNOWN_GENRE = "";
 
 /**
- * @description Most genres the selection balances at once (each one costs Last.fm calls); the others only fill in.
+ * @description Most genres the selection balances at once (each one costs ListenBrainz calls); the others only fill in.
  */
 export const MAX_GENRES = 12;
 
 /**
- * @description Popular Last.fm tags that describe a listener, a place or a mood rather than a genre.
+ * @description Popular tags that describe a listener, a place or a mood rather than a genre.
  */
 const NOT_GENRES = new Set(
   [
@@ -117,12 +117,18 @@ const ALIASES: Record<string, string> = {
   "lo fi": "lofi",
   "lo fi hip hop": "lofi",
   "french rap": "rap francais",
+  // MusicBrainz genres are finer than the Last.fm tags were.
+  "drift phonk": "phonk",
+  "brazilian phonk": "phonk",
+  "dancefloor drum and bass": "drum and bass",
+  "jump up drum and bass": "drum and bass",
+  darkstep: "drum and bass",
   "french hip hop": "rap francais",
 };
 
 /**
  * @description Canonical form of a tag or of a genre typed by the user: lower case, no accents or punctuation, aliases merged.
- * @param tag A Last.fm tag or a genre typed in the UI.
+ * @param tag A MusicBrainz tag or a genre typed in the UI.
  * @returns The canonical genre, or an empty string when nothing is left.
  */
 export function canonicalGenre(tag: string): string {
@@ -131,7 +137,7 @@ export function canonicalGenre(tag: string): string {
 }
 
 /**
- * @description Whether a Last.fm tag names a genre (not a decade, a country, a mood or "seen live").
+ * @description Whether a tag names a genre (not a decade, a country, a mood or "seen live").
  * @param tag A tag already in canonical form.
  */
 function isGenre(tag: string): boolean {
@@ -141,7 +147,7 @@ function isGenre(tag: string): boolean {
 }
 
 /**
- * @description Main genre of an artist: its first Last.fm tag (tags come by popularity) that is an actual genre.
+ * @description Main genre of an artist: its first tag (tags come by popularity) that is an actual genre.
  * @param tags The artist's top tags, most used first.
  * @returns The canonical genre, or `UNKNOWN_GENRE` when none of the tags is a genre.
  */

@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from "@nestjs/common";
 import type { ProfileDto } from "../contracts";
-import { LastfmService } from "../integrations/lastfm.service";
+import { ListenbrainzService } from "../integrations/listenbrainz.service";
 import { DEFAULT_GENRE_DIVERSITY, ProfilesService, type Profile, type ProfileInput } from "./profiles.service";
 
 /** The Plex token is never sent back to the browser. */
@@ -13,7 +13,7 @@ function parseInput(body: Record<string, unknown>, partial: boolean): Partial<Pr
     if (typeof body[k] !== "string") throw new BadRequestException(`${k} doit être un texte`);
     (out as Record<string, unknown>)[k] = body[k];
   };
-  (["name", "lastfmUser", "playlistTitle", "likedSubdir"] as const).forEach(str);
+  (["name", "listenbrainzUser", "playlistTitle", "likedSubdir"] as const).forEach(str);
   if (body.plexToken !== undefined) {
     if (body.plexToken !== null && typeof body.plexToken !== "string") throw new BadRequestException("plexToken invalide");
     out.plexToken = (body.plexToken as string | null) || null;
@@ -44,7 +44,7 @@ function parseInput(body: Record<string, unknown>, partial: boolean): Partial<Pr
 export class ProfilesController {
   constructor(
     private readonly profiles: ProfilesService,
-    private readonly lastfm: LastfmService,
+    private readonly listenbrainz: ListenbrainzService,
   ) {}
 
   @Get()
@@ -68,11 +68,11 @@ export class ProfilesController {
     this.profiles.remove(id);
   }
 
-  @Post("check-lastfm")
-  async checkLastfm(@Body() body: { user?: string }) {
+  @Post("check-listenbrainz")
+  async checkListenbrainz(@Body() body: { user?: string }) {
     if (!body?.user) throw new BadRequestException("Compte manquant");
     try {
-      return await this.lastfm.checkUser(body.user);
+      return await this.listenbrainz.checkUser(body.user);
     } catch (err) {
       throw new BadRequestException((err as Error).message);
     }

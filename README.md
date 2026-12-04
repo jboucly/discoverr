@@ -4,10 +4,10 @@
 
 **Spotify's "Discover Weekly", but in your Plex library.**
 
-Every week, discoverr picks tracks you have never listened to based on your **Last.fm** history, downloads them with [pickarr](https://gitlab.com/dhmetha/pickarr) (FLAC via Soulseek when available, YouTube otherwise), and replaces a playlist in **Plex**. The following week, what you liked (❤️ in Plexamp) joins your library and the rest is deleted: no useless files pile up.
+Every week, discoverr picks tracks you have never listened to based on your **ListenBrainz** history, downloads them with [pickarr](https://gitlab.com/dhmetha/pickarr) (FLAC via Soulseek when available, YouTube otherwise), and replaces a playlist in **Plex**. The following week, what you liked (❤️ in Plexamp) joins your library and the rest is deleted: no useless files pile up.
 
 - Web UI: current week, review with audio previews, history, statistics, service health, settings.
-- Multiple profiles: each Plex user has their own Last.fm account, ❤️ and playlist.
+- Multiple profiles: each Plex user has their own ListenBrainz account, ❤️ and playlist.
 - Cautious by design: nothing is ever deleted outside the discoveries folder, and when in doubt the file is kept.
 - Discord notifications, password, API key for scripts.
 
@@ -34,20 +34,20 @@ Every week, discoverr picks tracks you have never listened to based on your **La
 ## How it works
 
 ```
-          Last.fm                 YouTube Music + iTunes            pickarr-discovery              Plex
-   (your scrobbles, similar ──►  (track link, cover,       ──►   (Soulseek, else YouTube,   ──►  "Discoveries"
+        ListenBrainz              YouTube Music + iTunes            pickarr-discovery              Plex
+   (your listens, similar   ──►  (track link, cover,       ──►   (Soulseek, else YouTube,   ──►  "Discoveries"
     tracks and artists)           30 s preview)                    Deezer tags, filing)            playlist
 ```
 
 Every week (Monday 3 AM by default), for each active profile:
 
-1. **Selection.** discoverr starts from your top tracks (1, 3 and 12 months), loved tracks and recent scrobbles on Last.fm, then looks for:
-   - **similar tracks** (`track.getSimilar`);
+1. **Selection.** discoverr keeps a local copy of your ListenBrainz listens (only the new ones are fetched on each run). It starts from your top tracks (1, 3 and 12 months), loved tracks and recent listens, then looks for:
+   - **similar tracks** (ListenBrainz Labs similarity datasets);
    - **artists you have never listened to**, close to your favorites (30% by default).
 
    It excludes what you have already listened to, what is already in Plex, what was already suggested to you, blocked artists and the profile's **excluded genres**. It keeps at most 2 tracks per artist.
 
-   **Genre diversity** (per profile, 50% by default): each artist gets its main genre from its Last.fm tags (cached for 90 days), and the selection is split between the genres you listen to. At 0% the split follows your listening, so your most played genre dominates; at 100% every genre you listen to gets the same share. The genre is shown next to each track.
+   **Genre diversity** (per profile, 50% by default): each artist gets its main genre from its MusicBrainz tags (cached for 90 days), and the selection is split between the genres you listen to. At 0% the split follows your listening, so your most played genre dominates; at 100% every genre you listen to gets the same share. The genre is shown next to each track.
 2. **Review** (optional). If the profile is in review mode, the selection waits in the UI. You listen to the previews, discard what you don't fancy, then approve. Without any action, it is auto-approved after 48 h.
 3. **Download.** Each track is sent to a dedicated pickarr instance, which imports it into `Musiques/Decouvertes`.
 4. **Playlist.** The profile's Plex playlist is emptied, then filled with the new tracks. It is the same playlist every week, so it stays pinned in Plexamp.
@@ -69,8 +69,8 @@ Once pickarr can write to a per-link subfolder, the `PICKARR_SUBFOLDER` variable
 | What | Why |
 |---|---|
 | **Plex** with a Music library | Playlist, ❤️, playback via Plexamp |
-| **A Last.fm account receiving your plays** (scrobbling) | No history, no recommendations. Enable scrobbling from Plex/Plexamp or a tool like [multi-scrobbler](https://github.com/FoxxMD/multi-scrobbler). |
-| **A Last.fm API key** | Free: <https://www.last.fm/api/account/create> |
+| **A [ListenBrainz](https://listenbrainz.org) account receiving your plays** | No history, no recommendations. Plexamp does not send listens to ListenBrainz by itself: use [multi-scrobbler](https://github.com/FoxxMD/multi-scrobbler) (Plex source, ListenBrainz client). An existing Last.fm history can be imported from the ListenBrainz settings. |
+| **A ListenBrainz user token** | Free, in your [ListenBrainz settings](https://listenbrainz.org/settings/). Some endpoints (popular tracks of an artist) refuse anonymous calls. |
 | **pickarr** | Downloading and tagging. The example compose file starts an instance. |
 | **slskd** (optional) | To get FLAC via Soulseek. Without it, pickarr falls back to YouTube / SoundCloud. |
 | **Docker** | amd64 or arm64 |
@@ -112,8 +112,8 @@ Fill in at least:
 - `MUSIC_DIR`
 - `PLEX_MUSIC_ROOT`: the same folder, as seen by Plex
 - `DISCOVERR_PASSWORD`
-- `LASTFM_USER`
-- `LASTFM_API_KEY`
+- `LISTENBRAINZ_USER`
+- `LISTENBRAINZ_TOKEN`
 - `PLEX_TOKEN`
 - `PICKARR_PASSWORD`
 - `DISCOVERY_PICKARR_API_KEY`: generate with `openssl rand -hex 24`
@@ -141,7 +141,7 @@ The UI is at **http://&lt;your-server&gt;:8091**.
 ## Getting started
 
 1. **Log in** with `DISCOVERR_PASSWORD`.
-2. Open **Health** (État): everything should be green (Plex, pickarr, Last.fm, folders, Plex libraries, disk space). Each error tells you what to fix.
+2. Open **Health** (État): everything should be green (Plex, pickarr, ListenBrainz, folders, Plex libraries, disk space). Each error tells you what to fix.
 3. The first boot is in **dry-run mode**. In **Week** (Semaine), click **Run now**: you see what would have been suggested, but nothing is downloaded or deleted.
 4. If you like the selection, go to **Settings** (Réglages), uncheck **Dry-run mode** and run again.
 5. Listen to your playlist in Plexamp and ❤️ what you want to keep. The rest will disappear on the next run.
@@ -165,7 +165,7 @@ The UI is at **http://&lt;your-server&gt;:8091**.
 ## Profiles and Plex accounts
 
 A **profile** ties together:
-- a Last.fm account;
+- a ListenBrainz account;
 - a Plex playlist;
 - a number of tracks;
 - a folder for liked tracks;
@@ -203,7 +203,7 @@ Only secrets, URLs and paths live in the environment. Everything else is set in 
 |---|---|---|
 | `DISCOVERR_PASSWORD` | *(empty)* | UI password. Empty: open UI (a warning is logged). Changing it closes all sessions. |
 | `DISCOVERR_API_KEY` | *(empty)* | Key for scripts, sent in the `X-Api-Key` header. Empty: disabled. |
-| `LASTFM_API_KEY` | — | Last.fm API key. **Required.** |
+| `LISTENBRAINZ_TOKEN` | — | ListenBrainz user token (any account: it only authenticates the calls). **Required.** |
 | `PLEX_URL` | `http://host.docker.internal:32400` | Plex address. |
 | `PLEX_TOKEN` | — | Admin token (scans, trash, profiles without a token). **Required.** |
 | `PICKARR_URL` | `http://pickarr-discovery:8080` | Discovery pickarr instance. |
@@ -215,7 +215,7 @@ Only secrets, URLs and paths live in the environment. Everything else is set in 
 | `PLEX_MUSIC_ROOT` | `/media/Musiques` | The same folder, as seen by Plex. |
 | `DISCOVERY_SUBDIR` | `Decouvertes` | Discoveries folder, under `MUSIC_ROOT`. |
 | `TZ` | `Europe/Paris` | Schedule time zone. |
-| `LASTFM_USER` | — | *First boot:* creates the "Moi" profile with this account. |
+| `LISTENBRAINZ_USER` | — | *First boot:* creates the "Moi" profile with this ListenBrainz account. |
 | `DRY_RUN` | — | *First boot:* enables dry-run mode. |
 | `DATA_DIR` | `/data` | SQLite database and session key. A copy of the database is saved in `backups/` before each run (last 10 kept). |
 
@@ -286,7 +286,7 @@ discoverr/
 ├── api/        NestJS 11 + Fastify, SQLite (node:sqlite built into Node 22)
 │   └── src/
 │       ├── discovery/     cycle, cleanup, scheduling, weeks and runs
-│       ├── integrations/  Last.fm, YouTube Music, iTunes, pickarr, Plex, Discord
+│       ├── integrations/  ListenBrainz, YouTube Music, iTunes, pickarr, Plex, Discord
 │       ├── profiles/  settings/  stats/  health/  auth/
 │       └── db/            connection and migrations
 ├── web/        Vue 3 + Vite + vue-router
@@ -323,7 +323,8 @@ docker build -t discoverr .
 
 ## Known limitations
 
-- **Recommendations:** they are only as good as your Last.fm history. A few weeks of scrobbling are needed.
+- **Recommendations:** they are only as good as your ListenBrainz history, and only listens matched to MusicBrainz get similar tracks. A few weeks of listens are needed. ListenBrainz knows fewer listeners than Last.fm did, so niche genres can get fewer suggestions.
+- **Moving from Last.fm** (its API became Pro-only in late 2026): import your history from the ListenBrainz settings, add `LISTENBRAINZ_TOKEN`, and check each profile's account name in Settings (the former Last.fm name is kept). The first run downloads the whole history and fetches the genres again; `LASTFM_API_KEY` and `LASTFM_USER` are no longer read.
 - **YouTube Music links:** search goes through an unofficial library (`ytmusic-api`). A track that can't be found is simply skipped.
 - **Previews:** 30 s previews come from the iTunes Search API (about 20 calls per minute, so selection takes a few minutes; paused for an hour if Apple refuses). Covers come from YouTube Music. A track without a preview is still proposed. Deezer is not used: its CDN can block a home IP entirely.
 - **pickarr:** a dedicated instance is required until pickarr can write to a per-link subfolder.
@@ -336,6 +337,6 @@ docker build -t discoverr .
 discoverr is licensed under the [GNU GPL v3](LICENSE).
 
 - [pickarr](https://gitlab.com/dhmetha/pickarr) by dhmetha: downloading, tagging and importing into Plex.
-- [Last.fm API](https://www.last.fm/api), [iTunes Search API](https://performance-partners.apple.com/search-api), [ytmusic-api](https://github.com/zS1L3NT/ts-npm-ytmusic-api) (GPL-3.0 license).
+- [ListenBrainz API](https://listenbrainz.readthedocs.io) and [MusicBrainz](https://musicbrainz.org) data (CC0), [iTunes Search API](https://performance-partners.apple.com/search-api), [ytmusic-api](https://github.com/zS1L3NT/ts-npm-ytmusic-api) (GPL-3.0 license).
 
 discoverr only finds tracks and hands them to pickarr: it is up to you to make sure what you download complies with the law in your country.

@@ -100,7 +100,7 @@ export class PlexService {
 
   /**
    * Finds a file's item, giving the scan time to add it (up to `waitMs`).
-   * The search uses the title without its version: Last.fm writes "Machete - A.M.C Remix", pickarr's tags
+   * The search uses the title without its version: ListenBrainz writes "Machete - A.M.C Remix", pickarr's tags
    * "Machete (A.M.C Remix)", and Plex only searches by substring. The file path then settles it.
    */
   async findByFile(plexPath: string, title: string, token = env.plex.token, waitMs = 5 * 60_000): Promise<PlexTrack | null> {

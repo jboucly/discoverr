@@ -42,7 +42,7 @@ discoverr est né dans le repo **media-server** de Julien (`/Users/jboucly/Proje
 |---|---|
 | **Instance pickarr dédiée** (`pickarr-discovery`, qui n'écrit que dans `Musiques/Decouvertes`) | pickarr n'a qu'un seul dossier de sortie. Isoler les découvertes garantit que le ménage ne peut rien supprimer d'autre. |
 | Lien **YouTube Music** envoyé à pickarr | pickarr n'accepte que des liens Spotify, YouTube ou SoundCloud. Il retrouve ensuite les tags Deezer et essaie Soulseek en premier. |
-| **Last.fm** comme source de goûts | Choix de Julien, qui scrobble déjà. Le scrobbling Plexamp → Last.fm reste à confirmer. |
+| ~~**Last.fm**~~ puis **ListenBrainz** comme source de goûts | Last.fm était le choix de départ, car Julien y scrobblait déjà. Le 04/12/2026, l'API Last.fm est devenue payante : toutes les méthodes répondent `403 Pro Required (33)`. Julien a choisi ListenBrainz, gratuit et ouvert, plutôt que Last.fm Pro. |
 | ❤️ = note Plex **10** (configurable) | Plexamp range les ❤️ dans la playlist intelligente « ❤️ Tracks ». La valeur exacte de la note est à confirmer. |
 | Les titres aimés sont **déplacés** dans un dossier choisi par profil, puis la note est remise | Demande de Julien. Plex peut voir un fichier déplacé comme un nouvel élément et perdre la note. |
 | 30 titres par semaine, suppression après **1 semaine** | Demande de Julien, comme Spotify. |
@@ -80,7 +80,7 @@ discoverr est né dans le repo **media-server** de Julien (`/Users/jboucly/Proje
 - **Doublons de versions corrigés :** la clé d'un titre ignore désormais la version (« (VIP) », « - Remix », « (Mixed) »…), y compris face à la bibliothèque Plex, et les extraits de mix DJ « (Mixed) » sont écartés (`common/text.ts`). Les clés stockées avant ce changement gardaient la version : sans effet tant qu'aucune base de production n'existe.
 
 **Non vérifié :**
-- [ ] **Last.fm réel** : limites de débit sur plusieurs profils.
+- [ ] **ListenBrainz réel** : sélection sur le compte de Julien (0 écoute au 04/12/2026, l'import de l'historique Last.fm reste à faire), qualité sur la drum & bass et la phonk, limites de débit sur plusieurs profils.
 - [ ] **Plex réel**, en particulier :
   - `DELETE /playlists/{id}/items` puis `PUT` pour vider et remplir la playlist. Si ça ne marche pas, l'étape échoue avec une alerte Discord ;
   - la note des ❤️ Plexamp, supposée à 10 ;
@@ -106,8 +106,8 @@ discoverr est né dans le repo **media-server** de Julien (`/Users/jboucly/Proje
   chown 1000:1000 /opt/appdata/pickarr-discovery /opt/appdata/discoverr
   ```
   Ajouter ensuite `Musiques/Decouvertes` à la bibliothèque Musique de Plex.
-- [ ] **Variables Portainer :** `DISCOVERR_PASSWORD`, `DISCOVERR_API_KEY` (facultative), `DISCOVERY_PICKARR_API_KEY` (une clé différente de celle du pickarr principal), `LASTFM_USER`, `LASTFM_API_KEY`, `PLEX_TOKEN`.
-- [ ] **Scrobbling :** vérifier que les écoutes Plexamp arrivent bien sur Last.fm. Sinon, passer par la liaison Last.fm du compte Plex ou par `multi-scrobbler`.
+- [ ] **Variables Portainer :** `DISCOVERR_PASSWORD`, `DISCOVERR_API_KEY` (facultative), `DISCOVERY_PICKARR_API_KEY` (une clé différente de celle du pickarr principal), `LISTENBRAINZ_USER`, `LISTENBRAINZ_TOKEN`, `PLEX_TOKEN`.
+- [ ] **Écoutes :** envoyer les écoutes Plexamp à ListenBrainz avec `multi-scrobbler` (source Plex, client ListenBrainz), puis vérifier qu'elles arrivent.
 - [x] **Premier lancement en simulation** (actif par défaut au premier démarrage), page **État** au vert, puis désactiver la simulation dans Réglages.
 
 ### À demander à dhmetha (pickarr)
@@ -121,12 +121,19 @@ discoverr est né dans le repo **media-server** de Julien (`/Users/jboucly/Proje
 ### Idées d'évolution proposées, non choisies
 - **Webhooks Plex** (Plex Pass) : détecter un ❤️ tout de suite et déplacer le titre sans attendre le ménage.
 - Bouton **« Ajouter à ma bibliothèque »** pour garder un titre immédiatement.
-- **ListenBrainz** en plus ou à la place de Last.fm.
 - **Filtres de goûts** (suite) : limiter la durée, écarter les lives et remixes. (L'exclusion de genres est faite, voir plus bas.)
 - **Métriques Prometheus** (`/api/metrics`) pour Grafana.
 - Playlist **« Radar »** : nouvelles sorties des artistes gardés.
 
 ### Fait depuis
+- **Passage à ListenBrainz** (04/12/2026) : l'API Last.fm répond `403 Pro Required (33)` à toutes les méthodes, publiques comprises. `integrations/listenbrainz.service.ts` remplace `lastfm.service.ts` et garde le même algorithme de sélection par genres. Ce qui change :
+  - **écoutes copiées en local** (table `listens`) : les stats ListenBrainz se calculent sur des périodes calendaires (`month` = le mois précédent) et ne gardent que les 1 000 premiers éléments. Elles ne permettent donc ni les fenêtres glissantes de 1, 3 et 12 mois, ni la question « déjà écouté ? » (l'ancien `userplaycount`). À chaque lancement, seules les nouvelles écoutes sont récupérées ; si le total diffère de `listen-count` (import d'historique, suppression), tout est resynchronisé ;
+  - **similarité** via ListenBrainz Labs (`similar-recordings`, `similar-artists`, scores ramenés entre 0 et 1 par graine). Seules les écoutes reconnues par MusicBrainz (MBID) servent de graines ;
+  - **titres d'un nouvel artiste** : `/1/popularity/top-recordings-for-artist`, qui exige un jeton, d'où la variable obligatoire `LISTENBRAINZ_TOKEN` ;
+  - **genres** : tags MusicBrainz via `/1/metadata/artist` (par lots de 50, mis en cache 90 jours). L'ancien cache Last.fm est vidé et de nouveaux alias ont été ajoutés (« drift phonk » → phonk…) ;
+  - le profil s'appuie sur `listenbrainz_user` (colonne renommée, l'ancien nom est conservé). Les variables deviennent `LISTENBRAINZ_USER` et `LISTENBRAINZ_TOKEN`. `LASTFM_API_KEY` ne reste que pour pickarr, de façon facultative ;
+  - **vérifié le 04/12/2026 contre les vraies API**, sur un compte public (`ansh`, 41 579 écoutes, dans une base jetable) : synchronisation complète en 42 pages, 92 graines, 30 titres dont 9 de nouveaux artistes, en 53 s ; 48 s au lancement suivant (écoutes et tags en cache, les appels de similarité restent). Deux corrections en sont sorties : `similar-recordings` renvoie `artist_credit_mbids: null`, donc l'artiste est retrouvé par `/1/metadata/recording` (par lots) ; les fenêtres de 1, 3 et 12 mois se calent sur la dernière écoute, pour qu'un compte inactif depuis un an ait encore des favoris. Environ 43 % des écoutes de ce compte n'ont pas de genre (artistes peu tagués sur MusicBrainz) ;
+  - test manuel de la qualité (sans le compte de Julien) : artistes similaires à Kordhell → DVRST, Hensonn, PlayaPhonk ; à Netsky → Pendulum, Sub Focus, Camo & Krooked ; titres similaires à « Air I Breathe » → Metrik, Dimension.
 - **Diversité des genres** (10/11/2026) : après plusieurs semaines, Julien ne recevait que de la drum & bass. Il en écoute beaucoup, mais il aime aussi d'autres genres. La cause : les 40 graines étaient les plus écoutées, les scores de similarité s'additionnaient, et les « nouveaux artistes » venaient du top 3 mois. Désormais (`integrations/genres.ts`, `lastfm.service.ts`) :
   - le genre principal de chaque artiste est son premier tag Last.fm qui est un genre (on ignore « seen live », les décennies, les nationalités…) ; les orthographes et les sous-genres sont fusionnés (dnb, neurofunk, liquid → drum and bass) ; les tags sont mis en cache 90 jours dans `artist_tags` ;
   - graines (40), favoris (20), nouveaux artistes (25) et titres choisis sont répartis par genre, avec des quotas ∝ `poids^(1 − diversité)` arrondis par le plus fort reste ; ce qui manque est complété sans contrainte de genre ;

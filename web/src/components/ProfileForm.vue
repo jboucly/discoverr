@@ -8,7 +8,7 @@ const emit = defineEmits<{ saved: [Profile]; cancel: [] }>();
 
 const form = reactive<ProfileInput>({
   name: props.profile?.name ?? "",
-  lastfmUser: props.profile?.lastfmUser ?? "",
+  listenbrainzUser: props.profile?.listenbrainzUser ?? "",
   playlistTitle: props.profile?.playlistTitle ?? "Découvertes de la semaine",
   tracks: props.profile?.tracks ?? 30,
   likedSubdir: props.profile?.likedSubdir ?? "pickarr",
@@ -24,16 +24,16 @@ const excludedGenres = ref(form.excludedGenres.join(", "));
 /** Token: empty = unchanged (when editing); "useAdmin" clears the profile's token. */
 const plexToken = ref("");
 const useAdmin = ref(!props.profile?.hasPlexToken);
-const lastfmCheck = ref<string | null>(null);
+const listenbrainzCheck = ref<string | null>(null);
 const busy = ref(false);
 
-async function checkLastfm() {
-  lastfmCheck.value = "Vérification…";
+async function checkListenbrainz() {
+  listenbrainzCheck.value = "Vérification…";
   try {
-    const info = await api.checkLastfm(form.lastfmUser);
-    lastfmCheck.value = info.playcount > 0 ? `✓ ${info.playcount.toLocaleString("fr-FR")} écoutes` : "⚠️ Aucune écoute : le scrobbling est-il actif ?";
+    const info = await api.checkListenbrainz(form.listenbrainzUser);
+    listenbrainzCheck.value = info.playcount > 0 ? `✓ ${info.playcount.toLocaleString("fr-FR")} écoutes` : "⚠️ Aucune écoute : l'envoi des écoutes est-il actif ?";
   } catch (err) {
-    lastfmCheck.value = `✗ ${(err as Error).message}`;
+    listenbrainzCheck.value = `✗ ${(err as Error).message}`;
   }
 }
 
@@ -68,12 +68,12 @@ async function save() {
         <input v-model="form.name" type="text" required placeholder="Moi" />
       </label>
       <label class="field">
-        <span>Compte Last.fm</span>
+        <span>Compte ListenBrainz</span>
         <div class="row" style="flex-wrap: nowrap">
-          <input v-model="form.lastfmUser" type="text" required />
-          <button type="button" :disabled="!form.lastfmUser" @click="checkLastfm">Vérifier</button>
+          <input v-model="form.listenbrainzUser" type="text" required />
+          <button type="button" :disabled="!form.listenbrainzUser" @click="checkListenbrainz">Vérifier</button>
         </div>
-        <small>{{ lastfmCheck ?? "Les recommandations partent de ses écoutes." }}</small>
+        <small>{{ listenbrainzCheck ?? "Les recommandations partent de ses écoutes." }}</small>
       </label>
       <label class="field">
         <span>Playlist Plex</span>
@@ -110,7 +110,7 @@ async function save() {
       <label class="field">
         <span>Genres exclus</span>
         <input v-model="excludedGenres" type="text" placeholder="phonk, hardstyle" />
-        <small>Tags Last.fm séparés par des virgules : jamais proposés.</small>
+        <small>Genres MusicBrainz séparés par des virgules : jamais proposés.</small>
       </label>
     </div>
     <div class="stack" style="margin-top: 16px">

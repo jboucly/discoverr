@@ -75,7 +75,7 @@ async function unblock(artist: string) {
         <h2 style="margin: 0">Profils</h2>
         <button v-if="editing === null" class="primary" @click="editing = 'new'">Nouveau profil</button>
       </div>
-      <p class="muted small" style="margin-top: 6px">Un profil = un compte Last.fm et une playlist dans Plex.</p>
+      <p class="muted small" style="margin-top: 6px">Un profil = un compte ListenBrainz et une playlist dans Plex.</p>
       <ProfileForm v-if="editing === 'new'" @saved="onSaved" @cancel="editing = null" />
       <div v-for="p in store.profiles" :key="p.id" class="profile">
         <ProfileForm v-if="editing !== null && editing !== 'new' && editing.id === p.id" :profile="p" @saved="onSaved" @cancel="editing = null" />
@@ -85,7 +85,7 @@ async function unblock(artist: string) {
             <span v-if="!p.enabled" class="pill" style="margin-left: 6px">désactivé</span>
             <span v-if="p.reviewMode" class="pill info" style="margin-left: 6px">validation</span>
             <div class="muted small">
-              Last.fm {{ p.lastfmUser }} · « {{ p.playlistTitle }} » · {{ p.tracks }} titres · aimés → Musiques/{{ p.likedSubdir }}
+              ListenBrainz {{ p.listenbrainzUser }} · « {{ p.playlistTitle }} » · {{ p.tracks }} titres · aimés → Musiques/{{ p.likedSubdir }}
               · {{ p.hasPlexToken ? "compte Plex dédié" : "compte administrateur" }}
             </div>
           </div>

@@ -55,8 +55,8 @@ describe("cycle", () => {
     const run = await w.run(profile.id, [candidate("Alpha", "One", "similar", "house"), candidate("Bravo", "Two", "new-artist", "")]);
 
     assert.equal(run.ok, true, run.error ?? "");
-    assert.equal(w.lastfm.lastOptions?.genreDiversity, 0.8);
-    assert.deepEqual(w.lastfm.lastOptions?.excludedGenres, ["drum and bass", "phonk"]);
+    assert.equal(w.listenbrainz.lastOptions?.genreDiversity, 0.8);
+    assert.deepEqual(w.listenbrainz.lastOptions?.excludedGenres, ["drum and bass", "phonk"]);
     const [week] = w.weeks.weeks(profile.id);
     assert.deepEqual(
       w.weeks.tracks(week!.id).map((t) => [t.title, t.genre]),
@@ -68,7 +68,7 @@ describe("cycle", () => {
     assert.throws(() => w.profiles.update(profile.id, { genreDiversity: 1.5 }), /entre 0 et 1/);
   });
 
-  test("titre tagué autrement que sur Last.fm : retrouvé dans Plex par son fichier", async () => {
+  test("titre tagué autrement que sur ListenBrainz : retrouvé dans Plex par son fichier", async () => {
     const profile = w.addProfile({ tracks: 1 });
     w.pickarr.taggedTitles.set("Machete - A.M.C Remix", "Machete (A.M.C Remix)");
     const run = await w.run(profile.id, [candidate("Sota", "Machete - A.M.C Remix")]);

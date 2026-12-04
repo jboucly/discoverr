@@ -4,7 +4,7 @@ import { DatabaseService } from "../db/database.service";
 import { discoveryDir, toPlexPath } from "../env";
 import { DiscordService } from "../integrations/discord.service";
 import { ItunesService } from "../integrations/itunes.service";
-import { LastfmService } from "../integrations/lastfm.service";
+import { ListenbrainzService } from "../integrations/listenbrainz.service";
 import { PickarrService } from "../integrations/pickarr.service";
 import { PlexService } from "../integrations/plex.service";
 import { ProfilesService, type Profile } from "../profiles/profiles.service";
@@ -25,7 +25,7 @@ class StepError extends Error {
 
 /**
  * A profile's cycle:
- *   Last.fm selection -> (review in the UI) -> pickarr download -> Plex playlist -> cleanup of the previous weeks.
+ *   ListenBrainz selection -> (review in the UI) -> pickarr download -> Plex playlist -> cleanup of the previous weeks.
  * One run at a time per profile; a "downloading" week left hanging (restart) is resumed.
  */
 @Injectable()
@@ -38,7 +38,7 @@ export class DiscoveryService implements OnModuleInit {
     private readonly settings: SettingsService,
     private readonly weeks: WeeksRepository,
     private readonly runs: RunsRepository,
-    private readonly lastfm: LastfmService,
+    private readonly listenbrainz: ListenbrainzService,
     private readonly itunes: ItunesService,
     private readonly pickarr: PickarrService,
     private readonly plex: PlexService,
@@ -156,9 +156,9 @@ export class DiscoveryService implements OnModuleInit {
     // Margin for failed downloads (and, in review mode, for the tracks the user rejects).
     const wanted = Math.ceil(profile.tracks * (profile.reviewMode ? 1.6 : 1.3));
 
-    const candidates = await this.step(profile.id, "sélection Last.fm", () =>
-      this.lastfm.pickCandidates({
-        user: profile.lastfmUser,
+    const candidates = await this.step(profile.id, "sélection ListenBrainz", () =>
+      this.listenbrainz.pickCandidates({
+        user: profile.listenbrainzUser,
         count: wanted,
         newArtistRatio: settings.newArtistRatio,
         maxPerArtist: settings.maxPerArtist,
@@ -168,7 +168,7 @@ export class DiscoveryService implements OnModuleInit {
           proposed.has(c.key) || blocked.has(c.key.split("::")[0]!) || (await this.plex.isInLibrary(c.artist, c.title)),
       }),
     );
-    if (candidates.length === 0) throw new StepError("sélection Last.fm", "Aucun titre candidat trouvé");
+    if (candidates.length === 0) throw new StepError("sélection ListenBrainz", "Aucun titre candidat trouvé");
 
     const rows = await this.step(profile.id, "recherche des liens", async () => {
       const result = [];

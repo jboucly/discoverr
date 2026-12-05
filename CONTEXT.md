@@ -80,7 +80,8 @@ discoverr est né dans le repo **media-server** de Julien (`/Users/jboucly/Proje
 - **Doublons de versions corrigés :** la clé d'un titre ignore désormais la version (« (VIP) », « - Remix », « (Mixed) »…), y compris face à la bibliothèque Plex, et les extraits de mix DJ « (Mixed) » sont écartés (`common/text.ts`). Les clés stockées avant ce changement gardaient la version : sans effet tant qu'aucune base de production n'existe.
 
 **Non vérifié :**
-- [ ] **ListenBrainz réel** : sélection sur le compte de Julien (0 écoute au 04/12/2026, l'import de l'historique Last.fm reste à faire), qualité sur la drum & bass et la phonk, limites de débit sur plusieurs profils.
+- [x] **ListenBrainz réel sur le compte de Julien** (04/12/2026, base jetable, Plex non consulté) : l'import Last.fm (3 998 écoutes) a mis environ 1 h 40 à devenir lisible par l'API. 3 069 écoutes ont un MBID, 128 artistes sur 174 ont un genre. Résultat : 100 graines, 110 titres similaires, 75 de nouveaux artistes, 39 titres en 64 s ; 54 % de drum & bass et 18 % de phonk, cohérent avec les goûts de Julien. Défaut vu : un titre « nouvel artiste » peut être crédité à un artiste déjà écouté (« Netsky feat. Darrison », pour l'artiste similaire Darrison).
+- [ ] **ListenBrainz réel** : limites de débit sur plusieurs profils.
 - [ ] **Plex réel**, en particulier :
   - `DELETE /playlists/{id}/items` puis `PUT` pour vider et remplir la playlist. Si ça ne marche pas, l'étape échoue avec une alerte Discord ;
   - la note des ❤️ Plexamp, supposée à 10 ;
